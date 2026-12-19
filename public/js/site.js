@@ -265,3 +265,19 @@
     location.href = '/merci?ref=' + encodeURIComponent(lastDone.ref);
   }
 })();
+
+
+/* bm-gallery : vignettes du produit */
+(function () {
+  var main = document.querySelector('.hero-pic > img');
+  var ths = document.querySelectorAll('.thumbs .th');
+  if (!main || !ths.length) return;
+  Array.prototype.forEach.call(ths, function (b) {
+    b.addEventListener('click', function () {
+      Array.prototype.forEach.call(ths, function (x) { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); });
+      b.classList.add('on'); b.setAttribute('aria-pressed', 'true');
+      main.removeAttribute('srcset'); main.removeAttribute('sizes');
+      main.src = b.getAttribute('data-src');
+    });
+  });
+})();
