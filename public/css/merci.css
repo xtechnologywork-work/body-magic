@@ -3,7 +3,7 @@
 .tick{width:88px;height:88px}
 .d-xl{color:var(--ink);font-size:clamp(1.8rem,4.4vw,2.8rem);line-height:1.3;font-weight:800}
 .ref-pill{display:inline-flex;align-items:center;gap:12px;background:#fff;border:1.5px solid var(--blue);border-radius:9999px;padding:10px 24px;font-weight:600;color:var(--ink)}
-.ref-pill strong{color:var(--blue);font-size:1.25rem;letter-spacing:.04em}
+.ref-pill strong{color:var(--accent-text);font-size:1.25rem;letter-spacing:.04em}
 .next{padding-block:clamp(28px,5vw,56px) 24px}
 .next-grid{display:grid;gap:20px;max-width:620px;margin-inline:auto}
 .card-feature{background:var(--blue-soft);border-radius:18px;padding:24px;display:grid;gap:16px}
@@ -13,7 +13,7 @@
 .sum dt{color:var(--muted);font-size:.9375rem}
 .sum dd{margin:0;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
 .total{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding-top:14px;border-top:1px solid var(--line);font-weight:600;color:var(--ink)}
-.total strong{color:var(--blue);font-size:2rem;font-weight:800;white-space:nowrap}
+.total strong{color:var(--accent-text);font-size:2rem;font-weight:800;white-space:nowrap}
 .steps-card{display:grid;gap:16px;justify-items:start}
 .steps{display:grid;gap:12px;width:100%}
 .steps li{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 20px}
