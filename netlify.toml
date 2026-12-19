@@ -22,6 +22,11 @@
   to = "/merci.html"
   status = 200
 
+[[redirects]]
+  from = "/v2"
+  to = "/v2.html"
+  status = 200
+
 [[headers]]
   for = "/*"
   [headers.values]
@@ -37,6 +42,11 @@
 
 [[headers]]
   for = "/merci*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/v2*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
 

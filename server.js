@@ -74,6 +74,7 @@ function serveStatic(req, res, url) {
   let p = decodeURIComponent(url.pathname);
   if (p === '/admin' || p === '/admin/') p = '/admin/index.html';
   if (p === '/merci') p = '/merci.html';
+  if (p === '/v2' || p === '/v2/') p = '/v2.html';
   if (p.endsWith('/')) p += 'index.html';
   const file = path.normalize(path.join(PUB, p));
   if (!file.startsWith(PUB + path.sep)) return plain(res, 403, 'Forbidden');
@@ -98,7 +99,7 @@ function serveStatic(req, res, url) {
       'X-Frame-Options': 'DENY',
       Vary: 'Accept-Encoding',
     };
-    if (p.startsWith('/admin') || p.startsWith('/merci')) headers['X-Robots-Tag'] = 'noindex, nofollow';
+    if (p.startsWith('/admin') || p.startsWith('/merci') || p.startsWith('/v2')) headers['X-Robots-Tag'] = 'noindex, nofollow';
     const ae = String(req.headers['accept-encoding'] || '');
     const enc = COMPRESSIBLE.has(ext) && st.size > 700 ? (/\bbr\b/.test(ae) ? 'br' : /\bgzip\b/.test(ae) ? 'gzip' : '') : '';
     if (!enc) {
