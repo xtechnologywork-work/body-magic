@@ -65,6 +65,38 @@ const good = (o = {}) => { const p = rnd(); return { name: 'Salma El Idrissi', p
   const refs = new Set(par.map((x) => x.j.ref));
   ok(refs.size === 1, 'requêtes simultanées = 1 seule commande', [...refs]);
 
+  console.log('→ Offres (1 / 2 / 3 flacons)');
+  const sum0 = (await call('GET', '/api/admin/summary')).j;
+  const ofr = async (offer, extra) => call('POST', '/api/orders', good({ offer, ...(extra || {}) }));
+  const a1 = await ofr(undefined);
+  ok(a1.s === 201 && a1.j.qty === 1 && a1.j.total === 229, 'sans offre = 1 flacon 229', a1);
+  const a2 = await ofr(2);
+  ok(a2.s === 201 && a2.j.qty === 2 && a2.j.total === 298, 'offre 2 = 298 DH', a2);
+  const a3 = await ofr('3');
+  ok(a3.s === 201 && a3.j.qty === 3 && a3.j.total === 398, 'offre 3 = 398 DH', a3);
+  const forgedP = await ofr(2, { total: 1, price: 1, qty: 3 });
+  ok(forgedP.s === 201 && forgedP.j.total === 298 && forgedP.j.qty === 2, 'prix envoyé par le navigateur ignoré', forgedP);
+  for (const badOffer of [0, 4, 7, -1, 1.5, 'abc', {}]) {
+    const r = await ofr(badOffer);
+    ok(r.s === 422 && r.j.errors && r.j.errors.offer, 'offre invalide refusée : ' + JSON.stringify(badOffer), r);
+  }
+  const lst = (await call('GET', '/api/admin/orders')).j.items;
+  const f2 = lst.find((o) => o.ref === a2.j.ref), f3 = lst.find((o) => o.ref === a3.j.ref);
+  ok(f2 && f2.qty === 2 && f2.total === 298 && f2.price === 149, 'CRM : commande 2 flacons (qty, total)', f2);
+  ok(f3 && f3.qty === 3 && f3.total === 398, 'CRM : commande 3 flacons (qty, total)', f3);
+  const dup = { ...good({ phone: '0677000022', phone2: '0677000022' }) };
+  const d1 = await call('POST', '/api/orders', { ...dup, offer: 2 });
+  const d2 = await call('POST', '/api/orders', { ...dup, offer: 2 });
+  const d3 = await call('POST', '/api/orders', { ...dup, offer: 3 });
+  ok(d1.s === 201 && d2.j.duplicate && d2.j.ref === d1.j.ref, 'même offre renvoyée = doublon');
+  ok(d3.s === 201 && d3.j.ref !== d1.j.ref && d3.j.total === 398, 'même client, autre offre = nouvelle commande', d3);
+  const sum1 = (await call('GET', '/api/admin/summary')).j;
+  const offN = (sm, q) => sm.offers.find((x) => x.qty === q).n;
+  ok(offN(sum1, 2) >= offN(sum0, 2) + 3 && offN(sum1, 3) >= offN(sum0, 3) + 2, 'stats par offre mises à jour', sum1.offers);
+  ok(sum1.aov > 0 && sum1.upsellRate > 0, 'panier moyen et taux 2+ flacons', [sum1.aov, sum1.upsellRate]);
+  const csvO = await call('GET', '/api/admin/export.csv');
+  ok(csvO.t.includes('2 flacons') && csvO.t.includes('3 flacons') && csvO.t.includes('Offre'), 'CSV contient l\'offre');
+
   console.log('→ Validation');
   const bad = async (m, patch, key) => { const r = await call('POST', '/api/orders', good(patch)); ok(r.s === 422 && (!key || r.j.errors[key]), m, r); };
   await bad('nom vide', { name: '' }, 'name');

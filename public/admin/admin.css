@@ -175,3 +175,12 @@ tr.detail td{background:var(--bg)}
 :focus-visible{outline-color:var(--accent)}
 .top :focus-visible{outline-color:#fff}
 @media (max-width:760px){tr.order{border-radius:12px;border:1px solid var(--soft-2)}}
+
+/* offres */
+.tools{display:flex;gap:10px;flex-wrap:wrap}
+select.search{padding-inline-end:34px;cursor:pointer;min-width:190px}
+.offer-pill{display:inline-block;border-radius:9999px;padding:3px 12px;font-weight:700;font-size:.8125rem;background:var(--soft);color:var(--accent)}
+.offer-pill.o-2{background:var(--accent);color:#fff}
+.offer-pill.o-3{background:#fff7e6;color:#8a5200}
+.offers-panel{margin-bottom:12px}
+.offers-panel .bars li .muted{margin-top:4px}

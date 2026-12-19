@@ -79,6 +79,45 @@
   setInterval(function () { if (!document.hidden) track('ping'); }, 15000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) track('ping'); });
 
+  /* ───── Offres (le serveur recalcule toujours le prix) ───── */
+  var OFFERS = {
+    1: { total: 229, old: 350, ar: 'بودي ماجيك · قارورة واحدة (30 كبسولة)', fr: 'Body Magic · 1 flacon (30 gélules)' },
+    2: { total: 298, old: 460, ar: 'بودي ماجيك · قارورتان (60 كبسولة)', fr: 'Body Magic · 2 flacons (60 gélules)' },
+    3: { total: 398, old: 687, ar: 'بودي ماجيك · 3 قارورات (90 كبسولة)', fr: 'Body Magic · 3 flacons (90 gélules)' }
+  };
+  var qty = 1, busy = false;
+  function setText(el, ar, fr) {
+    el.dataset.ar = ar; el.setAttribute('data-fr', fr);
+    el.textContent = lang === 'fr' ? fr : ar;
+  }
+  function submitText() {
+    var t = OFFERS[qty].total;
+    return { ar: 'تأكيد الطلب · ' + t + ' درهم', fr: 'Confirmer la commande · ' + t + ' DH' };
+  }
+  function renderOffer() {
+    var o = OFFERS[qty];
+    window.__bmOffer = { qty: qty, total: o.total };
+    $$('input[name="offer"]').forEach(function (r) { r.checked = Number(r.value) === qty; });
+    setText($('#sumName'), o.ar, o.fr);
+    $('#sumOld').textContent = o.old;
+    $('#sumNew').textContent = o.total;
+    var st = submitText();
+    if (!busy) setText($('#submitBtn').firstElementChild, st.ar, st.fr);
+    var up = $('#upsell'), next = OFFERS[qty + 1];
+    if (next) {
+      var diff = next.total - o.total;
+      up.hidden = false;
+      setText($('#upsellTxt'),
+        qty === 1 ? 'أضيفي قارورة ثانية بـ ' + diff + ' درهم فقط' : 'أضيفي قارورة ثالثة بـ ' + diff + ' درهم فقط',
+        qty === 1 ? 'Ajoutez un 2e flacon pour seulement ' + diff + ' DH' : 'Ajoutez un 3e flacon pour seulement ' + diff + ' DH');
+    } else up.hidden = true;
+    var sp = $('.summary'); sp.classList.remove('pop'); void sp.offsetWidth; sp.classList.add('pop');
+  }
+  function pick(n) { if (OFFERS[n]) { qty = n; renderOffer(); } }
+  $$('input[name="offer"]').forEach(function (r) { r.addEventListener('change', function () { pick(Number(r.value)); }); });
+  $('#upsell').addEventListener('click', function () { pick(qty + 1); });
+  $$('[data-pick]').forEach(function (a) { a.addEventListener('click', function () { pick(Number(a.dataset.pick)); }); });
+
   /* ───── Formulaire ───── */
   var form = $('#orderForm');
   var F = {
@@ -150,7 +189,8 @@
   F.phone.addEventListener('input', function () { if (F.phone2.value) F.phone2.dispatchEvent(new Event('input')); });
 
   var btn = $('#submitBtn'), eForm = $('#e-form');
-  var busy = false, lastDone = null;
+  renderOffer();
+  var lastDone = null;
   var T = {
     sending: { ar: 'جارٍ الإرسال…', fr: 'Envoi en cours…' },
     net: { ar: 'تعذّر إرسال الطلب. تحققي من الاتصال وحاولي مرة أخرى.', fr: 'Envoi impossible. Vérifiez votre connexion et réessayez.' },
@@ -175,13 +215,13 @@
     var payload = {
       name: tidy(F.name.value), phone: F.phone.value, phone2: F.phone2.value,
       city: tidy(F.city.value), address: tidy(F.address.value),
-      website: form.elements.website.value, lang: lang
+      website: form.elements.website.value, lang: lang, offer: qty
     };
     fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { s: r.status, j: j }; }); })
       .then(function (res) {
         if (res.s === 200 || res.s === 201) {
-          lastDone = { name: payload.name, phone: normPhone(payload.phone), ref: res.j.ref };
+          lastDone = { name: payload.name, phone: normPhone(payload.phone), ref: res.j.ref, qty: res.j.qty || qty, total: res.j.total || OFFERS[qty].total };
           showDone();
         } else if (res.s === 422 && res.j.errors) {
           Object.keys(res.j.errors).forEach(function (k) { if (F[k]) { F[k].dataset.touched = '1'; setErr(k, true); } });
@@ -195,9 +235,8 @@
       .catch(function () { eForm.textContent = T.net[lang]; eForm.hidden = false; })
       .then(function () {
         busy = false; btn.disabled = false;
-        label.setAttribute('data-fr', 'Confirmer la commande · 229 DH');
-        label.dataset.ar = 'تأكيد الطلب · 229 درهم';
-        label.textContent = lang === 'fr' ? label.dataset.fr : label.dataset.ar;
+        var st = submitText();
+        setText(label, st.ar, st.fr);
       });
   });
 

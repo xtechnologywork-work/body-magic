@@ -14,7 +14,8 @@
       var once = false;
       form.addEventListener('focusin', function () {
         if (once) return; once = true;
-        fbq('track', 'InitiateCheckout', { value: 229, currency: 'MAD', num_items: 1 });
+        var cur = window.__bmOffer || { qty: 1, total: 229 };
+        fbq('track', 'InitiateCheckout', { value: cur.total, currency: 'MAD', num_items: cur.qty });
       });
     }
 
@@ -23,7 +24,10 @@
     if (m) {
       var key = 'bm_fb_' + m[1];
       try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch (e) {}
-      fbq('track', 'Purchase', { value: 229, currency: 'MAD', content_name: 'Body Magic' }, { eventID: m[1] });
+      var last = {};
+      try { last = JSON.parse(sessionStorage.getItem('bm_last') || '{}'); } catch (e) {}
+      if (last.ref !== m[1]) last = {};
+      fbq('track', 'Purchase', { value: last.total || 229, currency: 'MAD', content_name: 'Body Magic', num_items: last.qty || 1 }, { eventID: m[1] });
     }
   }).catch(function () {});
 })();

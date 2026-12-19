@@ -18,6 +18,16 @@
 
   if (info.name) $('#sName').textContent = info.name;
   if (info.phone) $('#sPhone').textContent = info.phone;
+  var OFFER_TXT = {
+    1: { ar: 'قارورة واحدة (30 كبسولة)', fr: '1 flacon (30 gélules)' },
+    2: { ar: 'قارورتان (60 كبسولة)', fr: '2 flacons (60 gélules)' },
+    3: { ar: '3 قارورات (90 كبسولة)', fr: '3 flacons (90 gélules)' }
+  };
+  var offerTxt = OFFER_TXT[info.qty];
+  if (offerTxt) { $('#rOffer').hidden = false; }
+  // Le total vient de la réponse du serveur ; sans lui (autre appareil), on ne montre pas un montant faux.
+  if (info.total) $('#sTotal').textContent = info.total;
+  else $('.total').hidden = true;
 
   var TITLE = { ar: 'شكرًا لطلبك | بودي ماجيك', fr: 'Merci pour votre commande | Body Magic' };
   function apply(l) {
@@ -30,6 +40,7 @@
     if (first) {
       $('#tTitle').textContent = l === 'fr' ? 'Merci ' + iso(first) + ', votre commande est reçue' : 'شكرًا ' + iso(first) + '، تم استلام طلبك';
     }
+    if (offerTxt) $('#sOffer').textContent = offerTxt[l];
     document.title = TITLE[l];
     $('#langBtn').textContent = l === 'fr' ? 'العربية' : 'Français';
     try { localStorage.setItem('bm_lang', l); } catch (e) {}

@@ -21,3 +21,4 @@
 .steps p{color:var(--muted)}
 .muted{color:var(--muted);font-size:.9375rem}
 .foot .foot-mark{display:none}
+[hidden]{display:none!important}

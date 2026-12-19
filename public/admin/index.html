@@ -82,6 +82,11 @@
         <p class="kpi-s" id="k-rev-s"></p>
       </article>
       <article class="kpi">
+        <h2>Panier moyen</h2>
+        <p class="kpi-v" id="k-aov">0 DH</p>
+        <p class="kpi-s" id="k-aov-s"></p>
+      </article>
+      <article class="kpi">
         <h2>Taux de confirmation</h2>
         <p class="kpi-v" id="k-conf">0 %</p>
         <p class="kpi-s">commandes confirmées ou au-delà, parmi celles déjà traitées</p>
@@ -121,16 +126,30 @@
       </article>
     </section>
 
+    <section class="panel offers-panel" aria-labelledby="offers-h">
+      <div class="panel-head"><h2 id="offers-h">Offres choisies par les clients</h2></div>
+      <ul class="bars" id="offer-bars"></ul>
+      <p class="muted small" id="offer-note"></p>
+    </section>
+
     <section class="panel orders" aria-labelledby="orders-h">
       <div class="panel-head">
         <h2 id="orders-h">Commandes COD</h2>
-        <input class="search" id="search" type="search" placeholder="Nom, téléphone, ville, référence" aria-label="Rechercher une commande">
+        <div class="tools">
+          <select class="search" id="offerFilter" aria-label="Filtrer par offre">
+            <option value="all">Toutes les offres</option>
+            <option value="1">1 flacon · 229 DH</option>
+            <option value="2">2 flacons · 298 DH</option>
+            <option value="3">3 flacons · 398 DH</option>
+          </select>
+          <input class="search" id="search" type="search" placeholder="Nom, téléphone, ville, référence" aria-label="Rechercher une commande">
+        </div>
       </div>
       <div class="chips" id="chips" role="group" aria-label="Filtrer par statut"></div>
       <div class="table-wrap">
         <table id="tbl">
           <thead>
-            <tr><th>Réf.</th><th>Date</th><th>Client</th><th>Téléphone</th><th>Ville</th><th>Statut</th><th><span class="sr">Actions</span></th></tr>
+            <tr><th>Réf.</th><th>Date</th><th>Client</th><th>Téléphone</th><th>Ville</th><th>Offre</th><th>Statut</th><th><span class="sr">Actions</span></th></tr>
           </thead>
           <tbody id="rows"></tbody>
         </table>

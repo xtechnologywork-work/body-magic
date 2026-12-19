@@ -30,7 +30,7 @@
   }
   function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
 
-  var state = { sig: '', sum: null, orders: [], filter: 'all', q: '', open: {}, range: 'today', lastTotal: null, timer: null };
+  var state = { sig: '', sum: null, orders: [], filter: 'all', offer: 'all', q: '', open: {}, range: 'today', lastTotal: null, timer: null };
 
   /* ───── API ───── */
   function api(method, url, body) {
@@ -126,12 +126,15 @@
     $('#k-rev').textContent = fmt(s.revenue.pipeline) + ' DH';
     setSub('#k-rev-s', 'hors annulées et retournées · livré : ' + fmt(s.revenue.delivered) + ' DH');
     $('#k-conf').textContent = pct(s.confirmRate);
+    $('#k-aov').textContent = fmt(s.aov) + ' DH';
+    setSub('#k-aov-s', 'Commandes avec 2 flacons ou plus : ' + pct(s.upsellRate));
 
     barChart($('#ch-views'), s.series, 'views', '#a1a1aa');
     barChart($('#ch-orders'), s.series, 'orders', '#000000');
     renderFunnel();
     renderStatusBars();
     renderCities();
+    renderOffers();
     renderChips();
   }
 
@@ -200,6 +203,20 @@
         h('div', { class: 'track' }, h('i', { style: 'width:' + (n / max) * 100 + '%' }))));
     });
   }
+  var OFFER_NAME = { 1: '1 flacon', 2: '2 flacons', 3: '3 flacons' };
+  function renderOffers() {
+    var s = state.sum, ul = clear($('#offer-bars'));
+    var max = Math.max.apply(null, s.offers.map(function (o) { return o.n; }).concat([1]));
+    s.offers.forEach(function (o) {
+      ul.appendChild(h('li', null,
+        h('button', { class: 'row', type: 'button', onclick: function () { state.offer = String(o.qty); $('#offerFilter').value = state.offer; renderOrders(); $('#orders-h').scrollIntoView({ behavior: 'smooth' }); } },
+          h('span', null, OFFER_NAME[o.qty] + ' · ' + o.price + ' DH' + (o.qty === 2 ? ' (best seller)' : '')),
+          h('b', null, o.n + ' · ' + pct(o.share))),
+        h('div', { class: 'track' }, h('i', { style: 'width:' + (o.n / max) * 100 + '%' })),
+        h('p', { class: 'muted small' }, 'Chiffre d’affaires : ' + fmt(o.revenue) + ' DH')));
+    });
+    $('#offer-note').textContent = 'Le chiffre d’affaires exclut les commandes annulées et retournées.';
+  }
   function renderCities() {
     var s = state.sum, ul = clear($('#cities'));
     if (!s.topCities.length) ul.appendChild(h('li', { class: 'muted' }, 'Pas encore de commandes.'));
@@ -221,11 +238,13 @@
         it[1], h('b', null, it[2])));
     });
   }
+  $('#offerFilter').addEventListener('change', function (e) { state.offer = e.target.value; renderOrders(); });
   $('#search').addEventListener('input', function (e) { state.q = e.target.value.trim().toLowerCase(); renderOrders(); });
 
   function filtered() {
     return state.orders.filter(function (o) {
       if (state.filter !== 'all' && o.status !== state.filter) return false;
+      if (state.offer !== 'all' && String(o.qty) !== state.offer) return false;
       if (!state.q) return true;
       return (o.name + ' ' + o.phone + ' ' + o.city + ' ' + o.ref + ' ' + o.address).toLowerCase().indexOf(state.q) !== -1;
     });
@@ -261,6 +280,7 @@
         h('td', null, o.name, h('span', { class: 'sub' }, o.address.length > 46 ? o.address.slice(0, 46) + '…' : o.address)),
         h('td', null, h('span', { class: 'phone' }, prettyPhone(o.phone))),
         h('td', null, o.city),
+        h('td', null, h('span', { class: 'offer-pill o-' + o.qty }, OFFER_NAME[o.qty] || (o.qty + ' flacons')), h('span', { class: 'sub' }, o.total + ' DH')),
         h('td', null, sel),
         h('td', null, h('div', { class: 'acts' },
           h('a', { class: 'act', href: 'tel:+' + intl(o.phone) }, 'Appeler'),
@@ -270,11 +290,11 @@
 
       if (isOpen) {
         var note = h('input', { type: 'text', id: 'note-' + o.id, maxlength: '300', value: o.note || '', placeholder: 'Ex. : client rappelé, livraison jeudi' });
-        tb.appendChild(h('tr', { class: 'detail' }, h('td', { colspan: '7' },
+        tb.appendChild(h('tr', { class: 'detail' }, h('td', { colspan: '8' },
           h('div', { class: 'detail-grid' },
             h('div', null,
               h('label', null, 'Adresse complète'), h('p', null, o.address),
-              h('p', { class: 'muted small' }, 'Commande reçue le ' + dtfFull.format(new Date(o.createdAt)) + ' · langue : ' + (o.lang === 'fr' ? 'français' : 'arabe') + ' · ' + o.qty + ' × ' + o.price + ' DH = ' + o.total + ' DH')),
+              h('p', { class: 'muted small' }, 'Commande reçue le ' + dtfFull.format(new Date(o.createdAt)) + ' · langue : ' + (o.lang === 'fr' ? 'français' : 'arabe') + ' · offre : ' + (OFFER_NAME[o.qty] || o.qty + ' flacons') + ' · total : ' + o.total + ' DH')),
             h('div', null,
               h('label', { for: 'note-' + o.id }, 'Note interne'), note,
               h('div', { class: 'btns' },
