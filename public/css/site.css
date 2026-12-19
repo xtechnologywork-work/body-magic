@@ -410,3 +410,28 @@ html[lang=ar] .shout{letter-spacing:0;line-height:1.25}
 .mech-pic{margin:0 auto 12px;max-width:640px;border-radius:24px;overflow:hidden;background:var(--blue-tint)}
 .mech-pic img{display:block;width:100%;height:auto}
 .mech .note{font-size:.875rem;opacity:.8;margin:0 0 16px}
+
+/* hero carré */
+.hero-pic{aspect-ratio:auto!important}
+.hero-pic>img{height:auto;aspect-ratio:1/1;object-fit:cover;object-position:50% 50%}
+.hero-pic .thumbs{padding:0 12px 12px;gap:6px;flex-wrap:nowrap;overflow-x:auto}
+.hero-pic .thumbs .th{width:48px;height:48px;flex:none;border-radius:12px}
+.hero-pic .chip.c2,.hero-pic .chip.c3{bottom:76px}
+
+/* ══════════ Comparatif ══════════ */
+.cmp{padding:clamp(44px,8vw,96px) 0;background:var(--blue-tint)}
+.cmp .wrap{text-align:center}
+.cmp h2{font-size:clamp(1.6rem,5.2vw,2.4rem);line-height:1.2;margin:0 0 10px}
+.cmp .sub{max-width:56ch;margin:0 auto 24px}
+.cmp-wrap{max-width:760px;margin:0 auto 24px;border-radius:20px;overflow:hidden;background:#fff;border:1px solid var(--line)}
+.cmp-t{width:100%;border-collapse:collapse;text-align:start}
+.cmp-t th,.cmp-t td{padding:14px 16px;vertical-align:middle}
+.cmp-t thead th{font-size:1rem}
+.cmp-t thead .other{background:#f1f3f3}
+.cmp-t thead .us{background:var(--blue);color:#fff}
+.cmp-t tbody th{font-weight:700}
+.cmp-t tbody tr+tr>*{border-top:1px solid var(--line)}
+.cmp-t td.us{background:var(--blue-soft);font-weight:600}
+.cmp-t td.other{color:#4a4f52}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:560px){.cmp-t th,.cmp-t td{padding:11px 10px;font-size:.9rem}}

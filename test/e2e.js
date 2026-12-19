@@ -17,7 +17,7 @@ const good = (o = {}) => { const p = rnd(); return { name: 'Salma El Idrissi', p
 
 (async () => {
   console.log('→ Pages');
-  for (const p of ['/', '/merci?ref=BM-0001', '/admin', '/css/site.css', '/js/site.js', '/js/merci.js', '/js/pixel.js', '/img/product-640.eccecbfe.webp', '/og.jpg', '/fonts/inter-latin.woff2']) {
+  for (const p of ['/', '/merci?ref=BM-0001', '/admin', '/css/site.css', '/js/site.js', '/js/merci.js', '/js/pixel.js', '/img/mint-640.8bee4308.webp', '/og.jpg', '/fonts/inter-latin.woff2']) {
     const r = await call('GET', p); ok(r.s === 200, 'GET ' + p, r.s);
   }
   ok((await call('GET', '/../server.js')).s !== 200, 'traversal');
