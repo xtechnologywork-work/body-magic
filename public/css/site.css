@@ -6,9 +6,9 @@
 @font-face{font-family:"Cairo";font-weight:200 1000;font-display:swap;src:url(/fonts/cairo-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 
 :root{
-  --blue:#69b3b0;       /* teal choisi par le client */
+  --blue:#2f827d;       /* teal, version plus foncée choisie par le client */
   --accent-text:#2a7a76; /* même teinte, plus foncée, pour le texte sur blanc */
-  --blue-dark:#58a29f;
+  --blue-dark:#266b67;
   --blue-soft:#e4f3f2;
   --blue-tint:#f3faf9;
   --ink:#0b1b2b;
@@ -28,9 +28,9 @@ h1,h2,h3,p,ul{margin:0}
 ul{padding:0;list-style:none}
 button,input,textarea{font:inherit;color:inherit}
 a{color:inherit}
-:focus-visible{outline:3px solid rgba(105,179,176,.6);outline-offset:3px;border-radius:6px}
-::selection{background:var(--blue);color:var(--ink)}
-.skip{position:absolute;inset-inline-start:var(--m);top:-80px;background:var(--blue);color:var(--ink);padding:10px 18px;z-index:100;border-radius:9999px;text-decoration:none}
+:focus-visible{outline:3px solid rgba(47,130,125,.5);outline-offset:3px;border-radius:6px}
+::selection{background:var(--blue);color:#fff}
+.skip{position:absolute;inset-inline-start:var(--m);top:-80px;background:var(--blue);color:#fff;padding:10px 18px;z-index:100;border-radius:9999px;text-decoration:none}
 .skip:focus{top:10px}
 .wrap{max-width:1080px;margin-inline:auto;padding-inline:var(--m)}
 
@@ -39,10 +39,10 @@ a{color:inherit}
 .bar-in{display:flex;align-items:center;justify-content:space-between;height:64px}
 .logo{font-weight:800;font-size:1.25rem;letter-spacing:.01em;text-decoration:none;direction:ltr;color:var(--ink)}
 .lang{background:#fff;border:1.5px solid var(--blue);color:var(--accent-text);border-radius:9999px;padding:7px 18px;font-weight:600;font-size:.9375rem;cursor:pointer;min-height:40px;transition:background .2s,color .2s}
-.lang:hover{background:var(--blue);color:var(--ink)}
+.lang:hover{background:var(--blue);color:#fff}
 
 /* ── Boutons : bleu océan, forme pilule ── */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:14px 32px;border:0;border-radius:9999px;background:var(--blue);color:var(--ink);font-weight:800;font-size:1.0625rem;text-decoration:none;cursor:pointer;transition:background .2s,transform .15s,box-shadow .2s;box-shadow:0 6px 18px rgba(105,179,176,.45)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:14px 32px;border:0;border-radius:9999px;background:var(--blue);color:#fff;font-weight:700;font-size:1.0625rem;text-decoration:none;cursor:pointer;transition:background .2s,transform .15s,box-shadow .2s;box-shadow:0 6px 18px rgba(47,130,125,.35)}
 .btn:hover{background:var(--blue-dark)}
 .btn:active{transform:scale(.98)}
 .btn[disabled]{opacity:.65;cursor:progress}
@@ -89,7 +89,7 @@ h2{color:var(--ink);font-size:clamp(1.6rem,3.2vw,2.1rem);line-height:1.3;font-we
 .field input,.field textarea{width:100%;background:#fff;color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;min-height:52px;font-size:1rem;transition:border-color .2s,box-shadow .2s}
 .field textarea{resize:vertical;min-height:84px}
 .field input::placeholder,.field textarea::placeholder{color:#9db0c4}
-.field input:focus,.field textarea:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 4px rgba(105,179,176,.25)}
+.field input:focus,.field textarea:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 4px rgba(47,130,125,.2)}
 .field.bad input,.field.bad textarea{border-color:var(--err);box-shadow:0 0 0 4px rgba(179,38,30,.1)}
 .field.good input{border-color:var(--ok)}
 .ltr{text-align:start}
