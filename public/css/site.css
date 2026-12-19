@@ -352,3 +352,10 @@ html[dir=rtl] .vs-arrow .ic{transform:scaleX(-1)}
   .emos span,.smell .w,.fresh .sp,.fresh .lf{animation:none}
 }
 .offer.best .o-card{padding-top:24px}
+
+/* Grand titre d'accroche en haut de page */
+.shout{text-align:center;font-weight:900;color:var(--ink);font-size:clamp(2.4rem,10vw,5rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:clamp(18px,3.5vw,36px);animation:rise .7s var(--ease) both}
+html[lang=ar] .shout{letter-spacing:0;line-height:1.25}
+.shout .q{display:inline-block;color:var(--blue);margin-inline-start:.12em;transform-origin:50% 70%;animation:qwob 1.8s ease-in-out infinite}
+@keyframes qwob{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.18)}}
+@media (prefers-reduced-motion:reduce){.shout .q{animation:none}}
