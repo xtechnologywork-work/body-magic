@@ -59,6 +59,8 @@ const good = (o = {}) => { const p = rnd(); return { name: 'Salma El Idrissi', p
   console.log('→ Anti double envoi');
   const r2 = await call('POST', '/api/orders', o1);
   ok(r2.s === 200 && r2.j.duplicate && r2.j.ref === r1.j.ref, 'doublon = même ref', r2);
+  const other = await call('POST', '/api/orders', { ...o1, name: 'Autre Personne', address: 'Autre adresse 25 Agdal' });
+  ok(other.s === 201 && other.j.ref !== r1.j.ref, 'même téléphone, autre client = NOUVELLE commande', other);
   const par = await Promise.all([1, 2, 3, 4].map(() => call('POST', '/api/orders', good({ phone: '0677000011', phone2: '0677000011' }))));
   const refs = new Set(par.map((x) => x.j.ref));
   ok(refs.size === 1, 'requêtes simultanées = 1 seule commande', [...refs]);
