@@ -97,6 +97,34 @@ const good = (o = {}) => { const p = rnd(); return { name: 'Salma El Idrissi', p
   const csvO = await call('GET', '/api/admin/export.csv');
   ok(csvO.t.includes('2 flacons') && csvO.t.includes('3 flacons') && csvO.t.includes('Offre'), 'CSV contient l\'offre');
 
+  console.log('→ CRM : origine, appareil, modification');
+  const IPH = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148';
+  const o_m = await call('POST', '/api/orders', good({ source: 'FB', campaign: 'Promo Ete 2026!!' }), { 'User-Agent': IPH });
+  const o_t = await call('POST', '/api/orders', good({ source: 'TikTok' }), { 'User-Agent': 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15' });
+  const o_d = await call('POST', '/api/orders', good(), { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120' });
+  const o_x = await call('POST', '/api/orders', good({ source: '<script>alert(1)</script>', campaign: 'x'.repeat(500) }));
+  const L = (await call('GET', '/api/admin/orders')).j.items;
+  const gm = L.find((o) => o.ref === o_m.j.ref), gt = L.find((o) => o.ref === o_t.j.ref), gd = L.find((o) => o.ref === o_d.j.ref), gx = L.find((o) => o.ref === o_x.j.ref);
+  ok(gm && gm.source === 'facebook' && gm.device === 'mobile', 'source fb -> facebook, appareil mobile', gm);
+  ok(gm && gm.campaign === 'promo ete 2026', 'campagne nettoyée', gm && gm.campaign);
+  ok(gt && gt.source === 'tiktok' && gt.device === 'tablet', 'tiktok + tablette', gt);
+  ok(gd && gd.source === 'direct' && gd.device === 'desktop', 'sans source = direct, ordinateur', gd);
+  ok(gx && !/[<>()]/.test(gx.source) && gx.campaign.length <= 60, 'source / campagne : pas de HTML, longueur limitée', gx);
+  const smx = (await call('GET', '/api/admin/summary')).j;
+  ok(Array.isArray(smx.sources) && smx.sources.some((x) => x.source === 'facebook') && smx.devices.mobile >= 1 && smx.devices.tablet >= 1, 'stats par source et appareil', [smx.sources, smx.devices]);
+  ok(smx.series.every((x) => typeof x.revenue === 'number') && smx.series[smx.series.length - 1].revenue > 0, 'chiffre d\'affaires par jour');
+  const ed = await call('PATCH', '/api/admin/orders/' + gm.id, { name: 'Nouveau Nom Client', phone: '+212 6 12 34 56 78', city: 'Rabat', address: 'Avenue Mohammed V numero 4' });
+  ok(ed.s === 200 && ed.j.order.name === 'Nouveau Nom Client' && ed.j.order.phone === '0612345678' && ed.j.order.city === 'Rabat' && ed.j.order.address === 'Avenue Mohammed V numero 4', 'modification des infos client', ed);
+  ok(ed.j.order.total === gm.total && ed.j.order.qty === gm.qty && ed.j.order.source === 'facebook', 'la modification ne touche pas le prix ni la source');
+  for (const [bad, key] of [[{ phone: '12345' }, 'phone'], [{ name: 'ab' }, 'name'], [{ city: 'x' }, 'city'], [{ address: 'ab' }, 'address']]) {
+    const r = await call('PATCH', '/api/admin/orders/' + gm.id, bad);
+    ok(r.s === 422 && r.j.errors[key], 'modification invalide refusée : ' + key, r);
+  }
+  const still = (await call('GET', '/api/admin/orders')).j.items.find((o) => o.id === gm.id);
+  ok(still.name === 'Nouveau Nom Client' && still.phone === '0612345678', 'une modification refusée ne change rien');
+  const csvS = await call('GET', '/api/admin/export.csv');
+  ok(/Source;"?Campagne"?;"?Appareil/.test(csvS.t.replace(/"/g, '')) && csvS.t.includes('facebook') && csvS.t.includes('mobile'), 'CSV : source, campagne, appareil');
+
   console.log('→ Validation');
   const bad = async (m, patch, key) => { const r = await call('POST', '/api/orders', good(patch)); ok(r.s === 422 && (!key || r.j.errors[key]), m, r); };
   await bad('nom vide', { name: '' }, 'name');

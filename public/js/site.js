@@ -61,6 +61,24 @@
     new IntersectionObserver(function (es) { orderSeen = es[0].isIntersecting; updSticky(); }, { threshold: 0.05 }).observe(orderSec);
   }
 
+  /* ───── Origine de la visite (pub Meta, TikTok, Google…), gardée pour la session ───── */
+  var attr = (function () {
+    var saved = {};
+    try { saved = JSON.parse(sessionStorage.getItem('bm_attr') || '{}'); } catch (e) {}
+    var q = new URLSearchParams(location.search), src = q.get('utm_source') || '';
+    if (!src) src = q.get('fbclid') ? 'facebook' : q.get('ttclid') ? 'tiktok' : q.get('gclid') ? 'google' : '';
+    if (!src && document.referrer) {
+      try {
+        var rh = new URL(document.referrer).hostname.replace(/^www\./, '');
+        if (rh && rh !== location.hostname) src = /(^|\.)facebook\.com$/.test(rh) ? 'facebook' : /(^|\.)instagram\.com$/.test(rh) ? 'instagram' : /(^|\.)tiktok\.com$/.test(rh) ? 'tiktok' : /(^|\.)google\./.test(rh) ? 'google' : rh;
+      } catch (e) {}
+    }
+    var cur = { source: src || 'direct', campaign: q.get('utm_campaign') || '' };
+    var out = (cur.source === 'direct' && saved.source) ? saved : cur;
+    try { sessionStorage.setItem('bm_attr', JSON.stringify(out)); } catch (e) {}
+    return out;
+  })();
+
   /* ───── Suivi des visites ───── */
   var vid;
   try { vid = localStorage.getItem('bm_vid'); } catch (e) {}
@@ -215,7 +233,8 @@
     var payload = {
       name: tidy(F.name.value), phone: F.phone.value, phone2: F.phone2.value,
       city: tidy(F.city.value), address: tidy(F.address.value),
-      website: form.elements.website.value, lang: lang, offer: qty
+      website: form.elements.website.value, lang: lang, offer: qty,
+      source: attr.source, campaign: attr.campaign
     };
     fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { s: r.status, j: j }; }); })

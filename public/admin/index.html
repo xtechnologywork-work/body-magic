@@ -132,27 +132,79 @@
       <p class="muted small" id="offer-note"></p>
     </section>
 
+    <section class="grid2">
+      <article class="panel">
+        <h2>Chiffre d’affaires par jour (14 jours)</h2>
+        <div class="chart" id="ch-rev"></div>
+        <p class="muted small">Hors commandes annulées et retournées.</p>
+      </article>
+      <article class="panel">
+        <h2>Sources et appareils</h2>
+        <ul class="bars" id="sources"></ul>
+        <p class="muted small" id="devices"></p>
+      </article>
+    </section>
+
     <section class="panel orders" aria-labelledby="orders-h">
       <div class="panel-head">
         <h2 id="orders-h">Commandes COD</h2>
-        <div class="tools">
-          <select class="search" id="offerFilter" aria-label="Filtrer par offre">
-            <option value="all">Toutes les offres</option>
-            <option value="1">1 flacon · 229 DH</option>
-            <option value="2">2 flacons · 298 DH</option>
-            <option value="3">3 flacons · 398 DH</option>
-          </select>
-          <input class="search" id="search" type="search" placeholder="Nom, téléphone, ville, référence" aria-label="Rechercher une commande">
-        </div>
+        <button class="btn btn-ghost" id="btnExportView" type="button">Exporter le résultat filtré (CSV)</button>
+      </div>
+      <div class="filters" role="search" aria-label="Filtres des commandes">
+        <input class="search wide" id="search" type="search" placeholder="Nom, téléphone, ville, référence, note…" aria-label="Rechercher une commande">
+        <label class="f"><span>Période</span>
+          <select class="search" id="fPeriod">
+            <option value="all">Toutes les dates</option><option value="today">Aujourd’hui</option><option value="yesterday">Hier</option>
+            <option value="d7">7 derniers jours</option><option value="d30">30 derniers jours</option><option value="month">Ce mois-ci</option><option value="custom">Dates personnalisées</option>
+          </select></label>
+        <label class="f" id="fromW" hidden><span>Du</span><input class="search" type="date" id="fFrom"></label>
+        <label class="f" id="toW" hidden><span>Au</span><input class="search" type="date" id="fTo"></label>
+        <label class="f"><span>Offre</span>
+          <select class="search" id="offerFilter">
+            <option value="all">Toutes les offres</option><option value="1">1 flacon · 229 DH</option><option value="2">2 flacons · 298 DH</option><option value="3">3 flacons · 398 DH</option>
+          </select></label>
+        <label class="f"><span>Ville</span><select class="search" id="fCity"><option value="all">Toutes les villes</option></select></label>
+        <label class="f"><span>Langue</span>
+          <select class="search" id="fLang"><option value="all">Toutes</option><option value="ar">Arabe</option><option value="fr">Français</option></select></label>
+        <label class="f"><span>Source</span><select class="search" id="fSource"><option value="all">Toutes les sources</option></select></label>
+        <label class="f"><span>Appareil</span><select class="search" id="fDevice"><option value="all">Tous les appareils</option></select></label>
+        <label class="f"><span>Tri</span>
+          <select class="search" id="fSort">
+            <option value="new">Plus récentes d’abord</option><option value="old">Plus anciennes d’abord</option>
+            <option value="high">Total décroissant</option><option value="low">Total croissant</option><option value="name">Nom A → Z</option>
+          </select></label>
+        <label class="chk-f"><input type="checkbox" id="fRepeat"> Clients récurrents</label>
+        <button class="btn btn-ghost" id="fReset" type="button">Réinitialiser</button>
       </div>
       <div class="chips" id="chips" role="group" aria-label="Filtrer par statut"></div>
+      <p class="result-bar" id="resultBar" aria-live="polite"></p>
+      <div class="bulk" id="bulk" hidden>
+        <b id="bulkCount"></b>
+        <select class="search" id="bulkStatus" aria-label="Nouveau statut">
+          <option value="new">Nouveau</option><option value="confirmed" selected>Confirmé</option><option value="shipped">Expédié</option>
+          <option value="delivered">Livré</option><option value="cancelled">Annulé</option><option value="returned">Retourné</option>
+        </select>
+        <button class="btn" id="bulkApply" type="button">Changer le statut</button>
+        <button class="btn btn-ghost" id="bulkExport" type="button">Exporter la sélection</button>
+        <button class="btn btn-ghost" id="bulkAll" type="button">Sélectionner tous les résultats</button>
+        <button class="btn btn-ghost" id="bulkClear" type="button">Tout désélectionner</button>
+      </div>
       <div class="table-wrap">
         <table id="tbl">
           <thead>
-            <tr><th>Réf.</th><th>Date</th><th>Client</th><th>Téléphone</th><th>Ville</th><th>Offre</th><th>Statut</th><th><span class="sr">Actions</span></th></tr>
+            <tr><th class="chk"><input type="checkbox" id="selPage" aria-label="Tout sélectionner sur cette page"></th><th>Réf.</th><th>Date</th><th>Client</th><th>Téléphone</th><th>Ville</th><th>Offre</th><th>Origine</th><th>Statut</th><th><span class="sr">Actions</span></th></tr>
           </thead>
           <tbody id="rows"></tbody>
         </table>
+      </div>
+      <div class="pager" id="pager" hidden>
+        <p class="muted small" id="pgInfo"></p>
+        <div class="pager-btns">
+          <label class="f inline"><span>Par page</span>
+            <select class="search" id="pgSize"><option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option><option value="250">250</option></select></label>
+          <button class="btn btn-ghost" id="pgPrev" type="button">Précédent</button>
+          <button class="btn btn-ghost" id="pgNext" type="button">Suivant</button>
+        </div>
       </div>
       <p class="empty" id="empty" hidden>Aucune commande pour le moment. Les commandes passées sur la page apparaîtront ici.</p>
     </section>
