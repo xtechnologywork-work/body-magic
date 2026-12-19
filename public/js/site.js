@@ -123,7 +123,7 @@
     phone: function () { return !!normPhone(F.phone.value); },
     phone2: function () { var a = normPhone(F.phone.value), b = normPhone(F.phone2.value); return !!b && a === b; },
     city: function () { return tidy(F.city.value).length >= 2; },
-    address: function () { return tidy(F.address.value).length >= 8; }
+    address: function () { return tidy(F.address.value).length >= 3; }
   };
   var order = ['name', 'phone', 'phone2', 'city', 'address'];
 

@@ -75,7 +75,7 @@ const good = (o = {}) => { const p = rnd(); return { name: 'Salma El Idrissi', p
   await bad('2 numéros différents', { phone2: '0612345678', phone: '0698765432' }, 'phone2');
   await bad('confirmation vide', { phone2: '' }, 'phone2');
   await bad('ville vide', { city: '' }, 'city');
-  await bad('adresse courte', { address: 'rue 1' }, 'address');
+  await bad('adresse vide', { address: '' }, 'address');
   const { s: noType } = await call('POST', '/api/orders', JSON.stringify(good()), { 'Content-Type': 'text/plain' });
   ok(noType === 415, 'sans content-type JSON = 415', noType);
   ok((await call('POST', '/api/orders', '{pas du json')).s === 400, 'JSON cassé = 400');
