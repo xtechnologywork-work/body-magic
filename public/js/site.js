@@ -14,7 +14,7 @@
   var metaDesc = $('meta[name="description"]');
   var DESC = {
     ar: metaDesc.getAttribute('content'),
-    fr: 'Body Magic : 30 gélules végétales à la chlorophylline, au persil et à la menthe poivrée. 229 DH, paiement à la livraison.'
+    fr: 'Body Magic : 30 gélules végétales à la chlorophylline, au persil et à la menthe poivrée. 229 DH, livraison gratuite partout au Maroc, paiement à la livraison.'
   };
 
   function applyLang(l) {
