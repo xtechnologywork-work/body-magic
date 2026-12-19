@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Body Magic · Tableau de bord</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230f3a2c'/%3E%3Ctext x='16' y='23' font-family='sans-serif' font-size='20' font-weight='800' text-anchor='middle' fill='%23f3f6f0'%3EB%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+
+<!-- Connexion -->
+<section class="login" id="login" hidden>
+  <form class="login-card" id="loginForm">
+    <h1>Body Magic</h1>
+    <p>Connectez-vous pour voir les commandes et les statistiques.</p>
+    <label for="usr">Identifiant</label>
+    <input id="usr" type="text" autocomplete="username" value="superadmin" required>
+    <label for="pw">Mot de passe</label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <p class="msg-err" id="loginErr" role="alert" hidden></p>
+    <button class="btn" type="submit">Se connecter</button>
+  </form>
+</section>
+
+<!-- Application -->
+<div class="app" id="app" hidden>
+  <header class="top">
+    <div class="top-in">
+      <p class="brand">Body Magic <span>CRM</span></p>
+      <div class="top-right">
+        <p class="live" aria-live="polite"><span class="dot" id="liveDot"></span><span id="liveTxt">En direct : 0</span></p>
+        <a class="btn btn-ghost" href="/api/admin/export.csv" download>Exporter CSV</a>
+        <button class="btn btn-ghost" id="logout" type="button">Déconnexion</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="page-head">
+      <h1>Tableau de bord</h1>
+      <p class="muted" id="updated">Chargement…</p>
+    </div>
+
+    <div class="toast" id="toast" role="status" hidden></div>
+
+    <section class="kpis" aria-label="Indicateurs clés">
+      <article class="kpi kpi-live">
+        <h2>Visiteurs en direct</h2>
+        <p class="kpi-v" id="k-live">0</p>
+        <p class="kpi-s">actifs dans les 45 dernières secondes</p>
+      </article>
+      <article class="kpi">
+        <h2>Vues aujourd’hui</h2>
+        <p class="kpi-v" id="k-vt">0</p>
+        <p class="kpi-s" id="k-vt-s"></p>
+      </article>
+      <article class="kpi">
+        <h2>Vues hier</h2>
+        <p class="kpi-v" id="k-vy">0</p>
+        <p class="kpi-s" id="k-vy-s"></p>
+      </article>
+      <article class="kpi">
+        <h2>Vues totales</h2>
+        <p class="kpi-v" id="k-vtot">0</p>
+        <p class="kpi-s" id="k-vtot-s"></p>
+      </article>
+      <article class="kpi">
+        <h2>Commandes (total)</h2>
+        <p class="kpi-v" id="k-o">0</p>
+        <p class="kpi-s" id="k-o-s"></p>
+      </article>
+      <article class="kpi kpi-accent">
+        <h2>Taux de conversion</h2>
+        <p class="kpi-v" id="k-cv">0 %</p>
+        <p class="kpi-s" id="k-cv-s"></p>
+      </article>
+      <article class="kpi">
+        <h2>Chiffre d’affaires</h2>
+        <p class="kpi-v" id="k-rev">0 DH</p>
+        <p class="kpi-s" id="k-rev-s"></p>
+      </article>
+      <article class="kpi">
+        <h2>Taux de confirmation</h2>
+        <p class="kpi-v" id="k-conf">0 %</p>
+        <p class="kpi-s">commandes confirmées ou au-delà, parmi celles déjà traitées</p>
+      </article>
+    </section>
+
+    <section class="grid2">
+      <article class="panel">
+        <h2>Vues, 14 derniers jours</h2>
+        <div class="chart" id="ch-views"></div>
+      </article>
+      <article class="panel">
+        <h2>Commandes, 14 derniers jours</h2>
+        <div class="chart" id="ch-orders"></div>
+      </article>
+    </section>
+
+    <section class="grid3">
+      <article class="panel">
+        <div class="panel-head">
+          <h2>Entonnoir</h2>
+          <div class="seg" role="group" aria-label="Période">
+            <button type="button" class="on" data-range="today">Aujourd’hui</button>
+            <button type="button" data-range="last7">7 jours</button>
+          </div>
+        </div>
+        <ul class="funnel" id="funnel"></ul>
+      </article>
+      <article class="panel">
+        <h2>Statuts des commandes</h2>
+        <ul class="bars" id="status-bars"></ul>
+      </article>
+      <article class="panel">
+        <h2>Villes et langue</h2>
+        <ul class="bars" id="cities"></ul>
+        <p class="muted small" id="langs"></p>
+      </article>
+    </section>
+
+    <section class="panel orders" aria-labelledby="orders-h">
+      <div class="panel-head">
+        <h2 id="orders-h">Commandes COD</h2>
+        <input class="search" id="search" type="search" placeholder="Nom, téléphone, ville, référence" aria-label="Rechercher une commande">
+      </div>
+      <div class="chips" id="chips" role="group" aria-label="Filtrer par statut"></div>
+      <div class="table-wrap">
+        <table id="tbl">
+          <thead>
+            <tr><th>Réf.</th><th>Date</th><th>Client</th><th>Téléphone</th><th>Ville</th><th>Statut</th><th><span class="sr">Actions</span></th></tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="empty" id="empty" hidden>Aucune commande pour le moment. Les commandes passées sur la page apparaîtront ici.</p>
+    </section>
+  </main>
+</div>
+
+<script src="/admin/admin.js" defer></script>
+</body>
+</html>
