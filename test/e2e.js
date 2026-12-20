@@ -94,6 +94,26 @@ const good = (o = {}) => { const p = rnd(); return { name: 'Salma El Idrissi', p
   const offN = (sm, q) => sm.offers.find((x) => x.qty === q).n;
   ok(offN(sum1, 2) >= offN(sum0, 2) + 3 && offN(sum1, 3) >= offN(sum0, 3) + 2, 'stats par offre mises à jour', sum1.offers);
   ok(sum1.aov > 0 && sum1.upsellRate > 0, 'panier moyen et taux 2+ flacons', [sum1.aov, sum1.upsellRate]);
+  console.log('→ Produit 1 / Produit 2 (/v2)');
+  const pv1 = await ofr(2);
+  const pv2 = await call('POST', '/api/orders', good({ offer: 2, page: 'v2' }));
+  const pv3 = await call('POST', '/api/orders', good({ offer: 3, page: 'v2' }));
+  ok(pv1.s === 201 && pv1.j.product === 'v1' && pv1.j.total === 298, 'page d\'accueil = produit v1', pv1);
+  ok(pv2.s === 201 && pv2.j.product === 'v2' && pv2.j.total === 299, '/v2 offre 2 = 299 DH, produit v2', pv2);
+  ok(pv3.s === 201 && pv3.j.product === 'v2' && pv3.j.total === 349, '/v2 offre 3 = 349 DH, produit v2', pv3);
+  const lstP = (await call('GET', '/api/admin/orders')).j.items;
+  const gp = (r) => lstP.find((o) => o.ref === r.j.ref);
+  ok(gp(pv1) && gp(pv1).product === 'v1', 'CRM : commande accueil marquée v1', gp(pv1));
+  ok(gp(pv2) && gp(pv2).product === 'v2', 'CRM : commande /v2 marquée v2', gp(pv2));
+  ok(lstP.filter((o) => o.product !== 'v1' && o.product !== 'v2').length === 0, 'CRM : toute commande a un produit v1 ou v2');
+  const fakeP = await call('POST', '/api/orders', good({ offer: 1, page: 'autre', product: 'v2' }));
+  ok(fakeP.s === 201 && fakeP.j.product === 'v1', 'page inconnue = v1 (champ product ignoré)', fakeP);
+  const dupP = good({ phone: '0677000033', phone2: '0677000033' });
+  const dp1 = await call('POST', '/api/orders', { ...dupP, offer: 1 });
+  const dp2 = await call('POST', '/api/orders', { ...dupP, offer: 1, page: 'v2' });
+  ok(dp1.s === 201 && dp2.s === 201 && dp2.j.ref !== dp1.j.ref && dp2.j.product === 'v2', 'même client, accueil puis /v2 = 2 commandes', [dp1.j, dp2.j]);
+  const csvP = await call('GET', '/api/admin/export.csv');
+  ok(csvP.t.includes('Produit') && csvP.t.includes('Produit 2 (V2)') && csvP.t.includes('Produit 1'), 'CSV contient la colonne Produit');
   const csvO = await call('GET', '/api/admin/export.csv');
   ok(csvO.t.includes('2 flacons') && csvO.t.includes('3 flacons') && csvO.t.includes('Offre'), 'CSV contient l\'offre');
 

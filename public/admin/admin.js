@@ -68,14 +68,14 @@
   /* ───── Chargement ───── */
   function start() {
     $('#login').hidden = true; $('#app').hidden = false;
-    refresh(true);
+    refresh(true).then(applyRange); loadHealth();
     clearInterval(state.timer);
-    state.timer = setInterval(function () { if (!document.hidden) refresh(false); }, 8000);
+    state.timer = setInterval(function () { if (!document.hidden) { refresh(false); loadHealth(); } }, 8000);
   }
   function editing() { var a = document.activeElement; return !!(a && a.closest && a.closest('#rows') && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)); }
 
   function refresh(first) {
-    return Promise.all([api('GET', '/api/admin/summary'), api('GET', '/api/admin/orders')]).then(function (r) {
+    return Promise.all([api('GET', '/api/admin/summary'), api('GET', '/api/admin/orders'), loadRange()]).then(function (r) {
       var sum = r[0], orders = r[1].items;
       if (state.lastTotal !== null && sum.orders.total > state.lastTotal) {
         var n = sum.orders.total - state.lastTotal;
@@ -101,42 +101,93 @@
     var d = Math.round(((a - b) / b) * 100);
     return h('span', { class: d >= 0 ? 'up' : 'down' }, (d >= 0 ? '+' : '') + d + ' % vs hier');
   }
+  function ago(ms) {
+    var m = Math.max(1, Math.round((Date.now() - ms) / 60000));
+    if (m < 60) return m + ' min';
+    if (m < 1440) return Math.round(m / 60) + ' h';
+    return Math.round(m / 1440) + ' j';
+  }
   function setSub(id) {
     var el = clear($(id));
     for (var i = 1; i < arguments.length; i++) { var p = arguments[i]; if (p) el.appendChild(typeof p === 'string' ? document.createTextNode(p) : p); }
   }
 
   function renderSummary() {
-    var s = state.sum;
+    var s = state.sum, rs = state.rs || { perDay: {}, uniqueVisitors: 0, uniqueForms: 0 }, b = rngBounds();
     $('#k-live').textContent = fmt(s.live);
     $('#liveDot').className = 'dot' + (s.live ? ' on' : '');
     $('#liveTxt').textContent = 'En direct : ' + s.live + (s.live > 1 ? ' visiteurs' : ' visiteur');
 
-    $('#k-vt').textContent = fmt(s.views.today);
-    setSub('#k-vt-s', delta(s.views.today, s.views.yesterday), (s.views.yesterday ? ' · ' : '') + plural(s.visitors.today, 'visiteur unique', 'visiteurs uniques'));
-    $('#k-vy').textContent = fmt(s.views.yesterday);
-    setSub('#k-vy-s', plural(s.visitors.yesterday, 'visiteur unique', 'visiteurs uniques'));
-    $('#k-vtot').textContent = fmt(s.views.total);
-    setSub('#k-vtot-s', plural(s.visitors.total, 'visiteur unique', 'visiteurs uniques') + ' · 7 jours : ' + plural(s.views.last7, 'vue', 'vues'));
+    var inR = state.orders.filter(function (o) { var k = dayKeyOf(o.createdAt); return k >= b[0] && k <= b[1]; });
+    var days = Object.keys(rs.perDay), views = 0;
+    days.forEach(function (k) { views += rs.perDay[k].views; });
+    var rev = 0, bill = 0, fl = 0, dlv = 0, nNew = 0, oldest = 0, st = {}, cities = {}, srcs = {}, langs = { ar: 0, fr: 0 }, dev = { mobile: 0, desktop: 0, tablet: 0, unknown: 0 }, prods = { v1: { n: 0, revenue: 0 }, v2: { n: 0, revenue: 0 } }, offs = { 1: { n: 0, revenue: 0 }, 2: { n: 0, revenue: 0 }, 3: { n: 0, revenue: 0 } };
+    ORDER_ST.forEach(function (k) { st[k] = 0; });
+    inR.forEach(function (o) {
+      st[o.status] = (st[o.status] || 0) + 1;
+      var live = o.status !== 'cancelled' && o.status !== 'returned';
+      if (live) { rev += o.total; bill++; fl += o.qty; }
+      if (o.status === 'delivered') dlv += o.total;
+      if (o.status === 'new') { nNew++; if (!oldest || o.createdAt < oldest) oldest = o.createdAt; }
+      var c = o.city.toLowerCase(); cities[c] = cities[c] || { city: o.city, n: 0 }; cities[c].n++;
+      var sk = o.source || 'direct'; srcs[sk] = srcs[sk] || { source: sk, n: 0, revenue: 0 }; srcs[sk].n++; if (live) srcs[sk].revenue += o.total;
+      langs[o.lang === 'fr' ? 'fr' : 'ar']++;
+      dev[dev[o.device] !== undefined ? o.device : 'unknown']++;
+      var pk = o.product === 'v2' ? 'v2' : 'v1'; prods[pk].n++; if (live) prods[pk].revenue += o.total;
+      if (offs[o.qty]) { offs[o.qty].n++; if (live) offs[o.qty].revenue += o.total; }
+    });
+    var n = inR.length, nonNew = n - st.new, confPlus = st.confirmed + st.shipped + st.delivered, bad = st.cancelled + st.returned;
+    var uv = rs.uniqueVisitors, cv = uv ? Math.min(100, Math.round((n / uv) * 1000) / 10) : 0;
+    var nd = Math.max(1, Math.round((new Date(b[1] + 'T00:00:00Z') - new Date(b[0] + 'T00:00:00Z')) / 864e5) + 1);
+    if (RNG.key === 'all') nd = Math.max(1, days.length);
 
-    $('#k-o').textContent = fmt(s.orders.total);
-    setSub('#k-o-s', 'Aujourd’hui ' + s.orders.today + ' · hier ' + s.orders.yesterday + ' · 7 jours ' + s.orders.last7);
-    $('#k-cv').textContent = pct(s.conversion.today);
-    setSub('#k-cv-s', 'Aujourd’hui. 7 jours : ' + pct(s.conversion.last7) + ' · depuis le début : ' + pct(s.conversion.total));
-    $('#k-rev').textContent = fmt(s.revenue.pipeline) + ' DH';
-    setSub('#k-rev-s', 'hors annulées et retournées · livré : ' + fmt(s.revenue.delivered) + ' DH');
-    $('#k-conf').textContent = pct(s.confirmRate);
-    $('#k-aov').textContent = fmt(s.aov) + ' DH';
-    setSub('#k-aov-s', 'Commandes avec 2 flacons ou plus : ' + pct(s.upsellRate));
+    $('#k-vt').textContent = fmt(views);
+    setSub('#k-vt-s', nd > 1 ? 'moyenne ' + fmt(Math.round(views / nd)) + ' / jour' : 'sur la journée');
+    $('#k-uv').textContent = fmt(uv);
+    setSub('#k-uv-s', uv ? fmt(rs.uniqueForms) + ' ont commencé le formulaire' : 'aucun visiteur sur cette période');
+    $('#k-o').textContent = fmt(n);
+    setSub('#k-o-s', plural(bill, 'valide', 'valides') + ' · ' + plural(bad, 'annulée/retournée', 'annulées/retournées'));
+    $('#k-cv').textContent = pct(cv);
+    setSub('#k-cv-s', 'commandes ÷ visiteurs uniques');
+    $('#k-rev').textContent = fmt(rev) + ' DH';
+    setSub('#k-rev-s', 'hors annulées et retournées');
+    $('#k-aov').textContent = fmt(bill ? Math.round(rev / bill) : 0) + ' DH';
+    setSub('#k-aov-s', 'par commande valide');
+    $('#k-conf').textContent = pct(nonNew ? Math.round((confPlus / nonNew) * 1000) / 10 : 0);
+    setSub('#k-conf-s', 'confirmées ou au-delà, parmi les traitées');
+    $('#k-new').textContent = fmt(nNew);
+    setSub('#k-new-s', nNew ? 'la plus ancienne depuis ' + ago(oldest) : 'tout est traité');
+    $('#k-fl').textContent = fmt(fl);
+    setSub('#k-fl-s', 'hors annulées et retournées');
+    $('#k-bad').textContent = pct(n ? Math.round((bad / n) * 1000) / 10 : 0);
+    setSub('#k-bad-s', plural(st.cancelled, 'annulée', 'annulées') + ' · ' + plural(st.returned, 'retournée', 'retournées'));
+    $('#k-dlv').textContent = fmt(dlv) + ' DH';
+    setSub('#k-dlv-s', plural(st.delivered, 'commande livrée', 'commandes livrées'));
 
-    barChart($('#ch-views'), s.series, 'views', '#a1a1aa');
-    barChart($('#ch-orders'), s.series, 'orders', '#000000');
+    // données de la période pour les graphiques et panneaux
+    var lo = b[0] > shiftDay(b[1], -44) ? b[0] : shiftDay(b[1], -44), series = [];
+    for (var k = lo; k <= b[1]; k = shiftDay(k, 1)) {
+      var pd = rs.perDay[k] || { views: 0, visitors: 0 };
+      var dayO = inR.filter(function (o) { return dayKeyOf(o.createdAt) === k; });
+      series.push({ day: k, views: pd.views, visitors: pd.visitors, orders: dayO.length, revenue: dayO.reduce(function (a, o) { return a + (o.status !== 'cancelled' && o.status !== 'returned' ? o.total : 0); }, 0) });
+    }
+    var suffix = series.length > 1 ? ' · ' + series.length + ' derniers jours de la période' : '';
+    $('#t-views').textContent = 'Vues' + suffix; $('#t-orders').textContent = 'Commandes' + suffix; $('#t-rev').textContent = 'Chiffre d’affaires par jour' + suffix;
+    state.fun = { vis: uv, form: rs.uniqueForms, ord: n };
+    state.view = {
+      byStatus: st, langs: langs, devices: dev, products: prods,
+      topCities: Object.keys(cities).map(function (k) { return cities[k]; }).sort(function (a, c) { return c.n - a.n; }).slice(0, 6),
+      sources: Object.keys(srcs).map(function (k) { return srcs[k]; }).sort(function (a, c) { return c.n - a.n; }).slice(0, 8),
+      offers: [1, 2, 3].map(function (q) { return { qty: q, price: '', n: offs[q].n, revenue: offs[q].revenue, share: n ? Math.round((offs[q].n / n) * 1000) / 10 : 0 }; })
+    };
+    barChart($('#ch-views'), series, 'views', '#7fb8b3');
+    barChart($('#ch-orders'), series, 'orders', '#1f5f5b');
     renderFunnel();
     renderStatusBars();
     renderCities();
     renderOffers();
     renderSources();
-    barChart($('#ch-rev'), s.series, 'revenue', '#2a7a76');
+    barChart($('#ch-rev'), series, 'revenue', '#2a7a76');
   }
 
   function svgEl(tag, attrs) {
@@ -171,11 +222,8 @@
   }
 
   function renderFunnel() {
-    var s = state.sum, r = state.range;
-    var vis = r === 'today' ? s.visitors.today : s.visitors.last7;
-    var form = s.formStarts[r];
-    var ord = s.orders[r];
-    var steps = [['Visiteurs uniques', vis, null], ['Ont commencé le formulaire', form, vis], ['Commandes passées', ord, form]];
+    var f = state.fun || { vis: 0, form: 0, ord: 0 }, vis = f.vis;
+    var steps = [['Visiteurs uniques', vis, null], ['Ont commencé le formulaire', f.form, vis], ['Commandes passées', f.ord, f.form]];
     var ul = clear($('#funnel'));
     steps.forEach(function (st, i) {
       var w = vis ? Math.min(100, (st[1] / vis) * 100) : 0;
@@ -186,16 +234,9 @@
         sub ? h('small', null, sub) : null));
     });
   }
-  document.querySelectorAll('.seg button').forEach(function (b) {
-    b.addEventListener('click', function () {
-      state.range = b.dataset.range;
-      document.querySelectorAll('.seg button').forEach(function (x) { x.classList.toggle('on', x === b); });
-      renderFunnel();
-    });
-  });
 
   function renderStatusBars() {
-    var s = state.sum, ul = clear($('#status-bars'));
+    var s = state.view, ul = clear($('#status-bars'));
     var max = Math.max.apply(null, ORDER_ST.map(function (k) { return s.byStatus[k] || 0; }).concat([1]));
     ORDER_ST.forEach(function (k) {
       var n = s.byStatus[k] || 0;
@@ -205,12 +246,12 @@
     });
   }
   function renderOffers() {
-    var s = state.sum, ul = clear($('#offer-bars'));
+    var s = state.view, ul = clear($('#offer-bars'));
     var max = Math.max.apply(null, s.offers.map(function (o) { return o.n; }).concat([1]));
     s.offers.forEach(function (o) {
       ul.appendChild(h('li', null,
         h('button', { class: 'row', type: 'button', onclick: function () { F.offer = String(o.qty); $('#offerFilter').value = F.offer; state.page = 1; renderOrders(); $('#orders-h').scrollIntoView({ behavior: 'smooth' }); } },
-          h('span', null, OFFER_NAME[o.qty] + ' · ' + o.price + ' DH' + (o.qty === 2 ? ' (best seller)' : '')),
+          h('span', null, OFFER_NAME[o.qty]),
           h('b', null, o.n + ' · ' + pct(o.share))),
         h('div', { class: 'track' }, h('i', { style: 'width:' + (o.n / max) * 100 + '%' })),
         h('p', { class: 'muted small' }, 'Chiffre d’affaires : ' + fmt(o.revenue) + ' DH')));
@@ -218,7 +259,7 @@
     $('#offer-note').textContent = 'Le chiffre d’affaires exclut les commandes annulées et retournées.';
   }
   function renderSources() {
-    var s = state.sum, ul = clear($('#sources'));
+    var s = state.view, ul = clear($('#sources'));
     if (!s.sources.length) ul.appendChild(h('li', { class: 'muted' }, 'Pas encore de commandes.'));
     var max = Math.max.apply(null, s.sources.map(function (c) { return c.n; }).concat([1]));
     s.sources.forEach(function (c) {
@@ -227,12 +268,14 @@
           h('span', null, c.source), h('b', null, c.n + ' · ' + fmt(c.revenue) + ' DH')),
         h('div', { class: 'track' }, h('i', { style: 'width:' + (c.n / max) * 100 + '%' }))));
     });
+    var pr = s.products || { v1: { n: 0, revenue: 0 }, v2: { n: 0, revenue: 0 } };
+    $('#products').textContent = 'Produit 1 (page d’accueil) : ' + pr.v1.n + ' commande' + (pr.v1.n > 1 ? 's' : '') + ' · ' + fmt(pr.v1.revenue) + ' DH   |   Produit 2 (page /v2) : ' + pr.v2.n + ' commande' + (pr.v2.n > 1 ? 's' : '') + ' · ' + fmt(pr.v2.revenue) + ' DH';
     var d = s.devices, tot = d.mobile + d.desktop + d.tablet + d.unknown;
     var p = function (n) { return tot ? Math.round((n / tot) * 100) + ' %' : '0 %'; };
     $('#devices').textContent = 'Appareils : mobile ' + d.mobile + ' (' + p(d.mobile) + ') · ordinateur ' + d.desktop + ' (' + p(d.desktop) + ') · tablette ' + d.tablet + ' (' + p(d.tablet) + ')' + (d.unknown ? ' · inconnu ' + d.unknown : '');
   }
   function renderCities() {
-    var s = state.sum, ul = clear($('#cities'));
+    var s = state.view, ul = clear($('#cities'));
     if (!s.topCities.length) ul.appendChild(h('li', { class: 'muted' }, 'Pas encore de commandes.'));
     var max = Math.max.apply(null, s.topCities.map(function (c) { return c.n; }).concat([1]));
     s.topCities.forEach(function (c) {
@@ -248,8 +291,9 @@
   function dayKeyOf(ms) { return dayFmt.format(new Date(ms)); }
   function shiftDay(k, n) { var d = new Date(k + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
   var OFFER_NAME = { 1: '1 flacon', 2: '2 flacons', 3: '3 flacons' };
+  var PRODUCT_NAME = { v1: 'Produit 1', v2: 'Produit 2 (V2)' };
   var DEVICE_NAME = { mobile: 'Mobile', desktop: 'Ordinateur', tablet: 'Tablette', '': 'Inconnu' };
-  var F = { period: 'all', from: '', to: '', offer: 'all', city: 'all', lang: 'all', source: 'all', device: 'all', sort: 'new', repeat: false };
+  var F = { period: 'all', from: '', to: '', product: 'all', offer: 'all', city: 'all', lang: 'all', source: 'all', device: 'all', sort: 'new', repeat: false };
   state.page = 1; state.size = 25; state.sel = {};
 
   function periodRange() {
@@ -274,6 +318,7 @@
   }
   function matches(o, skipStatus, pc, range) {
     if (!skipStatus && state.filter !== 'all' && o.status !== state.filter) return false;
+    if (F.product !== 'all' && (o.product === 'v2' ? 'v2' : 'v1') !== F.product) return false;
     if (F.offer !== 'all' && String(o.qty) !== F.offer) return false;
     if (F.city !== 'all' && o.city.toLowerCase() !== F.city) return false;
     if (F.lang !== 'all' && (o.lang === 'fr' ? 'fr' : 'ar') !== F.lang) return false;
@@ -308,7 +353,7 @@
     if (state.filter !== 'all') n++;
     if (state.q) n++;
     if (F.period !== 'all') n++;
-    ['offer', 'city', 'lang', 'source', 'device'].forEach(function (k) { if (F[k] !== 'all') n++; });
+    ['product', 'offer', 'city', 'lang', 'source', 'device'].forEach(function (k) { if (F[k] !== 'all') n++; });
     if (F.repeat) n++;
     return n;
   }
@@ -353,7 +398,7 @@
 
   function bind(id, ev, fn) { $(id).addEventListener(ev, fn); }
   function onFilter(id, key) { bind(id, 'change', function (e) { F[key] = e.target.value; state.page = 1; renderOrders(); }); }
-  onFilter('#offerFilter', 'offer'); onFilter('#fCity', 'city'); onFilter('#fLang', 'lang'); onFilter('#fSource', 'source'); onFilter('#fDevice', 'device'); onFilter('#fSort', 'sort');
+  onFilter('#fProduct', 'product'); onFilter('#offerFilter', 'offer'); onFilter('#fCity', 'city'); onFilter('#fLang', 'lang'); onFilter('#fSource', 'source'); onFilter('#fDevice', 'device'); onFilter('#fSort', 'sort');
   bind('#fPeriod', 'change', function (e) {
     F.period = e.target.value; state.page = 1;
     $('#fromW').hidden = $('#toW').hidden = F.period !== 'custom';
@@ -365,7 +410,7 @@
   bind('#search', 'input', function (e) { state.q = e.target.value.trim().toLowerCase(); state.page = 1; renderOrders(); });
   bind('#fReset', 'click', function () {
     state.filter = 'all'; state.q = ''; state.page = 1;
-    F.period = 'all'; F.from = ''; F.to = ''; F.offer = 'all'; F.city = 'all'; F.lang = 'all'; F.source = 'all'; F.device = 'all'; F.repeat = false; F.sort = 'new';
+    F.period = 'all'; F.from = ''; F.to = ''; F.product = 'all'; F.offer = 'all'; F.city = 'all'; F.lang = 'all'; F.source = 'all'; F.device = 'all'; F.repeat = false; F.sort = 'new';
     $('#search').value = ''; $('#fPeriod').value = 'all'; $('#fFrom').value = ''; $('#fTo').value = ''; $('#fRepeat').checked = false;
     $('#fromW').hidden = $('#toW').hidden = true;
     renderOrders();
@@ -393,7 +438,7 @@
   function downloadCSV(list, name) {
     var head = ['Ref', 'Date', 'Nom', 'Telephone', 'Ville', 'Adresse', 'Quantite', 'Offre', 'Total DH', 'Statut', 'Note', 'Langue', 'Source', 'Campagne', 'Appareil'];
     var rows = list.map(function (o) {
-      return [o.ref, new Date(o.createdAt).toLocaleString('fr-FR', { timeZone: TZ }), o.name, o.phone, o.city, o.address, o.qty, o.qty + (o.qty > 1 ? ' flacons' : ' flacon'), o.total, ST[o.status] || o.status, o.note, o.lang, o.source, o.campaign, o.device];
+      return [o.ref, new Date(o.createdAt).toLocaleString('fr-FR', { timeZone: TZ }), o.name, o.phone, o.city, o.address, o.qty, o.qty + (o.qty > 1 ? ' flacons' : ' flacon'), o.total, ST[o.status] || o.status, o.note, o.lang, o.source, o.campaign, o.device, PRODUCT_NAME[o.product === 'v2' ? 'v2' : 'v1']];
     });
     var csv = '\ufeff' + [head].concat(rows).map(function (r) { return r.map(csvCell).join(';'); }).join('\r\n');
     var url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -494,7 +539,7 @@
         h('td', null, o.name, recur ? h('span', { class: 'tag' }, 'Client récurrent · ' + pc[o.phone] + ' commandes') : null, h('span', { class: 'sub' }, o.address.length > 46 ? o.address.slice(0, 46) + '…' : o.address)),
         h('td', null, h('span', { class: 'phone' }, prettyPhone(o.phone))),
         h('td', null, o.city),
-        h('td', null, h('span', { class: 'offer-pill o-' + o.qty }, OFFER_NAME[o.qty] || (o.qty + ' flacons')), h('span', { class: 'sub' }, o.total + ' DH')),
+        h('td', null, h('span', { class: 'prod ' + (o.product === 'v2' ? 'p2' : 'p1') }, PRODUCT_NAME[o.product === 'v2' ? 'v2' : 'v1']), h('span', { class: 'offer-pill o-' + o.qty }, OFFER_NAME[o.qty] || (o.qty + ' flacons')), h('span', { class: 'sub' }, o.total + ' DH')),
         h('td', null, h('span', { class: 'src' }, o.source || 'direct'), h('span', { class: 'sub' }, DEVICE_NAME[o.device || ''] || o.device)),
         h('td', null, sel),
         h('td', null, h('div', { class: 'acts' },
@@ -535,6 +580,7 @@
 
     var meta = [
       ['Reçue le', dtfFull.format(new Date(o.createdAt))],
+      ['Produit', PRODUCT_NAME[o.product === 'v2' ? 'v2' : 'v1'] + (o.product === 'v2' ? ' · page /v2' : ' · page d’accueil')],
       ['Offre', (OFFER_NAME[o.qty] || o.qty + ' flacons') + ' · ' + o.total + ' DH'],
       ['Langue', o.lang === 'fr' ? 'français' : 'arabe'],
       ['Source', o.source || 'direct'],
@@ -573,6 +619,87 @@
             } }, 'Supprimer')),
           othersBox))));
   }
+
+  /* ───── Sécurité des données : état des sauvegardes, sauvegarde manuelle, restauration ───── */
+  function renderSafe(hh) {
+    var ok = hh && !hh.backupError && (hh.db === 'postgres' || hh.lastBackupAt);
+    $('#safeIco').className = 'safe-ico ' + (ok ? 'ok' : 'bad');
+    $('#safe').className = 'safe ' + (ok ? 'ok' : 'bad');
+    $('#safeTxt').textContent = !hh ? 'État des sauvegardes indisponible.'
+      : hh.backupError ? 'Attention : la dernière sauvegarde a échoué (' + hh.backupError + ').'
+      : hh.db === 'postgres' ? 'Base PostgreSQL hébergée · ' + fmt(hh.orders) + ' commande' + (hh.orders > 1 ? 's' : '') + ' · téléchargez une sauvegarde JSON régulièrement.'
+      : 'Données protégées · ' + fmt(hh.orders) + ' commande' + (hh.orders > 1 ? 's' : '') + ' · ' + fmt(hh.backupFiles) + ' sauvegardes automatiques · dernière à ' + new Intl.DateTimeFormat('fr-FR', { timeZone: TZ, hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date(hh.lastBackupAt)) + (hh.recovered ? ' · ' + hh.recovered + ' commande(s) récupérée(s)' : '');
+  }
+  function loadHealth() { return api('GET', '/api/admin/health').then(renderSafe).catch(function () {}); }
+  bind('#bkNow', 'click', function () {
+    var b = $('#bkNow'); b.disabled = true;
+    api('POST', '/api/admin/backup-now', {}).then(function (r) { flash('Sauvegarde effectuée.'); renderSafe(r.health); }).catch(function () { flash('Échec de la sauvegarde.'); }).then(function () { b.disabled = false; });
+  });
+  bind('#bkRestore', 'click', function () { $('#bkFile').click(); });
+  bind('#bkFile', 'change', function (e) {
+    var f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    f.text().then(function (txt) {
+      var snap; try { snap = JSON.parse(txt); } catch (x) { return flash('Fichier invalide.'); }
+      if (!snap || snap.app !== 'body-magic' || !snap.orders) return flash('Ce fichier n’est pas une sauvegarde Body Magic.');
+      if (!confirm('Restaurer cette sauvegarde (' + snap.orders.length + ' commandes) ? Les commandes existantes sont conservées ; seules celles qui manquent sont ajoutées.')) return;
+      api('POST', '/api/admin/restore', snap).then(function (r) {
+        flash(r.ok ? r.added + ' commande(s) ajoutée(s).' : 'Restauration refusée.');
+        return refresh(true).then(loadHealth);
+      });
+    });
+  });
+
+  /* ───── Période (pilote KPIs, graphiques, entonnoir et tableau) ───── */
+  var RNG = { key: 'today', from: '', to: '' };
+  function rngBounds() {
+    var t = dayKeyOf(Date.now());
+    switch (RNG.key) {
+      case 'today': return [t, t];
+      case 'yesterday': return [shiftDay(t, -1), shiftDay(t, -1)];
+      case 'd7': return [shiftDay(t, -6), t];
+      case 'd30': return [shiftDay(t, -29), t];
+      case 'month': return [t.slice(0, 8) + '01', t];
+      case 'all': return ['2000-01-01', t];
+      default: var a = RNG.from || RNG.to || t, c = RNG.to || RNG.from || t; return a <= c ? [a, c] : [c, a];
+    }
+  }
+  function loadRange() {
+    var b = rngBounds();
+    return api('POST', '/api/admin/range', { from: b[0], to: b[1] }).then(function (r) { state.rs = r; });
+  }
+  var dayLong = new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', dateStyle: 'full' });
+  function dayLabel(k) { return dayLong.format(new Date(k + 'T12:00:00Z')); }
+  function applyRange() {
+    var b = rngBounds();
+    document.querySelectorAll('#rngSeg button').forEach(function (x) { x.classList.toggle('on', x.dataset.r === RNG.key); });
+    $('#rngLabel').textContent = RNG.key === 'all' ? 'Depuis le début' : b[0] === b[1] ? dayLabel(b[0]) : 'Du ' + dayLabel(b[0]) + ' au ' + dayLabel(b[1]);
+    // le tableau des commandes suit la même période
+    F.period = RNG.key === 'all' ? 'all' : (['today', 'yesterday', 'd7', 'd30', 'month'].indexOf(RNG.key) >= 0 ? RNG.key : 'custom');
+    F.from = b[0]; F.to = b[1]; state.page = 1;
+    $('#fPeriod').value = F.period; $('#fFrom').value = F.from; $('#fTo').value = F.to;
+    $('#fromW').hidden = $('#toW').hidden = F.period !== 'custom';
+    renderOrders();
+    return loadRange().then(renderSummary).catch(function (e) { if (e.message !== '401') flash('Impossible de charger cette période.'); });
+  }
+  document.querySelectorAll('#rngSeg button').forEach(function (btn) {
+    btn.addEventListener('click', function () { RNG.key = btn.dataset.r; RNG.from = RNG.to = ''; $('#rFrom').value = $('#rTo').value = ''; applyRange(); });
+  });
+  ['#rFrom', '#rTo'].forEach(function (id) {
+    bind(id, 'change', function () {
+      RNG.from = $('#rFrom').value; RNG.to = $('#rTo').value;
+      RNG.key = RNG.from || RNG.to ? 'custom' : 'today';
+      applyRange();
+    });
+  });
+  // le sélecteur « Période » du tableau pilote aussi la période globale
+  bind('#fPeriod', 'change', function (e) {
+    var v = e.target.value;
+    if (v === 'custom') return;
+    RNG.key = v; RNG.from = RNG.to = ''; $('#rFrom').value = $('#rTo').value = ''; applyRange();
+  });
+  bind('#fFrom', 'change', function (e) { RNG.key = 'custom'; RNG.from = e.target.value; RNG.to = $('#fTo').value; $('#rFrom').value = RNG.from; $('#rTo').value = RNG.to; applyRange(); });
+  bind('#fTo', 'change', function (e) { RNG.key = 'custom'; RNG.to = e.target.value; RNG.from = $('#fFrom').value; $('#rFrom').value = RNG.from; $('#rTo').value = RNG.to; applyRange(); });
 
   /* ───── Démarrage : session existante ou connexion ───── */
   fetch('/api/admin/me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) { if (j.auth) start(); else showLogin(); }).catch(showLogin);

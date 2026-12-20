@@ -9,13 +9,18 @@
     fbq('init', c.pixel);
     fbq('track', 'PageView');
 
+    // Produit 1 = page d'accueil, produit 2 = /v2 (envoyé aussi dans content_ids pour séparer les audiences).
+    var product = /^\/v2(\/|$)/.test(location.pathname) ? 'v2' : 'v1';
+    var pid = 'body-magic-' + product;
     var form = document.getElementById('orderForm');
     if (form) {
+      var first = window.__bmOffer || { qty: 1, total: 229 };
+      fbq('track', 'ViewContent', { content_ids: [pid], content_type: 'product', content_name: 'Body Magic', value: first.total, currency: 'MAD' });
       var once = false;
       form.addEventListener('focusin', function () {
         if (once) return; once = true;
         var cur = window.__bmOffer || { qty: 1, total: 229 };
-        fbq('track', 'InitiateCheckout', { value: cur.total, currency: 'MAD', num_items: cur.qty });
+        fbq('track', 'InitiateCheckout', { value: cur.total, currency: 'MAD', num_items: cur.qty, content_ids: [pid], content_type: 'product' });
       });
     }
 
@@ -27,7 +32,8 @@
       var last = {};
       try { last = JSON.parse(sessionStorage.getItem('bm_last') || '{}'); } catch (e) {}
       if (last.ref !== m[1]) last = {};
-      fbq('track', 'Purchase', { value: last.total || 229, currency: 'MAD', content_name: 'Body Magic', num_items: last.qty || 1 }, { eventID: m[1] });
+      var lp = 'body-magic-' + (last.product === 'v2' ? 'v2' : 'v1');
+      fbq('track', 'Purchase', { value: last.total || 229, currency: 'MAD', content_name: 'Body Magic', content_ids: [lp], content_type: 'product', num_items: last.qty || 1 }, { eventID: m[1] });
     }
   }).catch(function () {});
 })();

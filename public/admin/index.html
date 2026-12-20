@@ -45,6 +45,34 @@
 
     <div class="toast" id="toast" role="status" hidden></div>
 
+    <section class="safe" id="safe" aria-label="Sécurité des données">
+      <span class="safe-ico" id="safeIco">●</span>
+      <p class="safe-txt" id="safeTxt">Vérification des sauvegardes…</p>
+      <div class="safe-btns">
+        <button class="btn btn-ghost" id="bkNow" type="button">Sauvegarder maintenant</button>
+        <a class="btn btn-ghost" href="/api/admin/backup.json" download>Télécharger (JSON)</a>
+        <button class="btn btn-ghost" id="bkRestore" type="button">Restaurer…</button>
+        <input type="file" id="bkFile" accept="application/json,.json" hidden>
+      </div>
+    </section>
+
+    <section class="rng" id="rng" aria-label="Période">
+      <div class="rng-top">
+        <b>Période</b>
+        <div class="seg rng-seg" id="rngSeg" role="group" aria-label="Choisir la période">
+          <button type="button" class="on" data-r="today">Aujourd’hui</button>
+          <button type="button" data-r="yesterday">Hier</button>
+          <button type="button" data-r="d7">7 jours</button>
+          <button type="button" data-r="d30">30 jours</button>
+          <button type="button" data-r="month">Ce mois</button>
+          <button type="button" data-r="all">Tout</button>
+        </div>
+        <label class="rng-d"><span>Du</span><input class="search" type="date" id="rFrom"></label>
+        <label class="rng-d"><span>Au</span><input class="search" type="date" id="rTo"></label>
+      </div>
+      <p class="muted small" id="rngLabel"></p>
+    </section>
+
     <section class="kpis" aria-label="Indicateurs clés">
       <article class="kpi kpi-live">
         <h2>Visiteurs en direct</h2>
@@ -52,54 +80,69 @@
         <p class="kpi-s">actifs dans les 45 dernières secondes</p>
       </article>
       <article class="kpi">
-        <h2>Vues aujourd’hui</h2>
+        <h2>Vues</h2>
         <p class="kpi-v" id="k-vt">0</p>
         <p class="kpi-s" id="k-vt-s"></p>
       </article>
       <article class="kpi">
-        <h2>Vues hier</h2>
-        <p class="kpi-v" id="k-vy">0</p>
-        <p class="kpi-s" id="k-vy-s"></p>
+        <h2>Visiteurs uniques</h2>
+        <p class="kpi-v" id="k-uv">0</p>
+        <p class="kpi-s" id="k-uv-s"></p>
       </article>
       <article class="kpi">
-        <h2>Vues totales</h2>
-        <p class="kpi-v" id="k-vtot">0</p>
-        <p class="kpi-s" id="k-vtot-s"></p>
-      </article>
-      <article class="kpi">
-        <h2>Commandes (total)</h2>
+        <h2>Commandes</h2>
         <p class="kpi-v" id="k-o">0</p>
         <p class="kpi-s" id="k-o-s"></p>
       </article>
       <article class="kpi kpi-accent">
         <h2>Taux de conversion</h2>
-        <p class="kpi-v" id="k-cv">0 %</p>
+        <p class="kpi-v" id="k-cv">0</p>
         <p class="kpi-s" id="k-cv-s"></p>
       </article>
       <article class="kpi">
         <h2>Chiffre d’affaires</h2>
-        <p class="kpi-v" id="k-rev">0 DH</p>
+        <p class="kpi-v" id="k-rev">0</p>
         <p class="kpi-s" id="k-rev-s"></p>
       </article>
       <article class="kpi">
         <h2>Panier moyen</h2>
-        <p class="kpi-v" id="k-aov">0 DH</p>
+        <p class="kpi-v" id="k-aov">0</p>
         <p class="kpi-s" id="k-aov-s"></p>
       </article>
       <article class="kpi">
         <h2>Taux de confirmation</h2>
-        <p class="kpi-v" id="k-conf">0 %</p>
-        <p class="kpi-s">commandes confirmées ou au-delà, parmi celles déjà traitées</p>
+        <p class="kpi-v" id="k-conf">0</p>
+        <p class="kpi-s" id="k-conf-s"></p>
+      </article>
+      <article class="kpi kpi-warn">
+        <h2>À traiter</h2>
+        <p class="kpi-v" id="k-new">0</p>
+        <p class="kpi-s" id="k-new-s"></p>
+      </article>
+      <article class="kpi">
+        <h2>Flacons vendus</h2>
+        <p class="kpi-v" id="k-fl">0</p>
+        <p class="kpi-s" id="k-fl-s"></p>
+      </article>
+      <article class="kpi">
+        <h2>Annulations et retours</h2>
+        <p class="kpi-v" id="k-bad">0</p>
+        <p class="kpi-s" id="k-bad-s"></p>
+      </article>
+      <article class="kpi">
+        <h2>Livré (encaissé)</h2>
+        <p class="kpi-v" id="k-dlv">0</p>
+        <p class="kpi-s" id="k-dlv-s"></p>
       </article>
     </section>
 
     <section class="grid2">
       <article class="panel">
-        <h2>Vues, 14 derniers jours</h2>
+        <h2 id="t-views">Vues</h2>
         <div class="chart" id="ch-views"></div>
       </article>
       <article class="panel">
-        <h2>Commandes, 14 derniers jours</h2>
+        <h2 id="t-orders">Commandes</h2>
         <div class="chart" id="ch-orders"></div>
       </article>
     </section>
@@ -108,11 +151,7 @@
       <article class="panel">
         <div class="panel-head">
           <h2>Entonnoir</h2>
-          <div class="seg" role="group" aria-label="Période">
-            <button type="button" class="on" data-range="today">Aujourd’hui</button>
-            <button type="button" data-range="last7">7 jours</button>
           </div>
-        </div>
         <ul class="funnel" id="funnel"></ul>
       </article>
       <article class="panel">
@@ -134,13 +173,14 @@
 
     <section class="grid2">
       <article class="panel">
-        <h2>Chiffre d’affaires par jour (14 jours)</h2>
+        <h2 id="t-rev">Chiffre d’affaires par jour</h2>
         <div class="chart" id="ch-rev"></div>
         <p class="muted small">Hors commandes annulées et retournées.</p>
       </article>
       <article class="panel">
         <h2>Sources et appareils</h2>
         <ul class="bars" id="sources"></ul>
+        <p class="small" id="products"></p>
         <p class="muted small" id="devices"></p>
       </article>
     </section>
@@ -159,9 +199,13 @@
           </select></label>
         <label class="f" id="fromW" hidden><span>Du</span><input class="search" type="date" id="fFrom"></label>
         <label class="f" id="toW" hidden><span>Au</span><input class="search" type="date" id="fTo"></label>
+        <label class="f"><span>Produit</span>
+          <select class="search" id="fProduct">
+            <option value="all">Tous les produits</option><option value="v1">Produit 1 (page d’accueil)</option><option value="v2">Produit 2 (page /v2)</option>
+          </select></label>
         <label class="f"><span>Offre</span>
           <select class="search" id="offerFilter">
-            <option value="all">Toutes les offres</option><option value="1">1 flacon · 229 DH</option><option value="2">2 flacons · 298 DH</option><option value="3">3 flacons · 398 DH</option>
+            <option value="all">Toutes les offres</option><option value="1">1 flacon</option><option value="2">2 flacons</option><option value="3">3 flacons</option>
           </select></label>
         <label class="f"><span>Ville</span><select class="search" id="fCity"><option value="all">Toutes les villes</option></select></label>
         <label class="f"><span>Langue</span>

@@ -49,7 +49,7 @@ function plain(res, code, text) {
 
 async function api(req, res, url) {
   let body = '';
-  try { if (req.method !== 'GET' && req.method !== 'HEAD') body = await readRaw(req); }
+  try { if (req.method !== 'GET' && req.method !== 'HEAD') body = await readRaw(req, url.pathname === '/api/admin/restore' ? 8 * 1024 * 1024 : undefined); }
   catch (e) { res.writeHead(e.http || 400, { 'Content-Type': 'application/json', Connection: 'close' }); return res.end('{"ok":false}'); }
   const out = await handle({
     method: req.method, path: url.pathname, headers: req.headers, body,
@@ -154,6 +154,13 @@ server.on('error', (e) => {
   });
 })();
 
-const bye = () => server.close(() => process.exit(0));
+let closing = false;
+const bye = async () => {
+  if (closing) return; closing = true;
+  server.close();
+  try { const s = await Promise.race([getStore(), new Promise((r) => setTimeout(() => r(null), 1500))]); if (s && s.close) await s.close(); } catch { /* ok */ }
+  process.exit(0);
+};
 process.on('SIGINT', bye);
 process.on('SIGTERM', bye);
+process.on('SIGHUP', bye);
